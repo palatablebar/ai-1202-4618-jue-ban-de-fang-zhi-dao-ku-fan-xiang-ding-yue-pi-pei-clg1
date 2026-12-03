@@ -1,0 +1,68 @@
+{
+  "service": "bookwatch",
+  "title": "绝版地方志到库反向订阅匹配",
+  "actor": "特藏图书馆文献采编员",
+  "mode": "subscription",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18257,
+    "endpoint": "/api/v1/alerts"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "BOOKWATCH_DB_PATH",
+    "default_path": "data/bookwatch_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "province_era",
+    "metric_name": "preservation_grade",
+    "metric_unit": "grade",
+    "alt_unit": "pct",
+    "alt_scale": 0.1,
+    "result_field": "matched_alerts"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "request_parser",
+      "title": "古籍年号与地名解析",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "arrival_catalog",
+      "title": "新入库编目增量签发",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "copyright_gate",
+      "title": "修复禁借与版权解禁",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "reverse_matcher",
+      "title": "反向订阅倒排匹配",
+      "entry": "alerts"
+    },
+    {
+      "id": "M5",
+      "package": "circulation_stats",
+      "title": "品相评级双时点记录",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "alert_prioritizer",
+      "title": "到馆通知优先级编排",
+      "entry": "alerts"
+    },
+    {
+      "id": "M7",
+      "package": "notify_receipt",
+      "title": "通知回执与幂等去重",
+      "entry": "receipt/feedback"
+    }
+  ]
+}

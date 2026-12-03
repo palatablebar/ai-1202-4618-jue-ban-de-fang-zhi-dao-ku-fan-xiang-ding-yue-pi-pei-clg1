@@ -1,0 +1,194 @@
+{
+  "service": "bookwatch",
+  "domain_label": "特藏图书馆绝版地方志",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "B-01",
+      "source": "民国松江府志",
+      "canonical": "民国重修松江府续志影印本",
+      "priority": 25,
+      "equiv_group": "gaz-songjiang",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "B-02",
+      "source": "民国松江府志",
+      "canonical": "松江现代旅游导览册",
+      "priority": 4,
+      "equiv_group": "gaz-tour",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "B-03",
+      "source": "光绪徽州水利志",
+      "canonical": "光绪刻本徽州水利考补编",
+      "priority": 20,
+      "equiv_group": "gaz-huizhou",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "BKW-1801",
+      "title": "民国重修松江府续志影印本 卷一至卷八",
+      "zone": "江南民国",
+      "code": "GAZ-SJ-1929",
+      "tags": [
+        "民国重修松江府续志影印本",
+        "松江",
+        "水利",
+        "影印本"
+      ],
+      "base_metric": 8.8,
+      "base_score": 0.93,
+      "exposure_pos": 1,
+      "is_new": false,
+      "subscribers": [
+        "reader-wu",
+        "reader-shen"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "BKW-1802",
+      "title": "民国重修松江府续志影印本 附舆图折页",
+      "zone": "江南民国",
+      "code": "GAZ-SJ-MAP",
+      "tags": [
+        "民国重修松江府续志影印本",
+        "松江",
+        "舆图",
+        "特藏"
+      ],
+      "base_metric": 9.1,
+      "base_score": 0.9,
+      "exposure_pos": 2,
+      "is_new": true,
+      "subscribers": [
+        "reader-wu",
+        "reader-qian"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "BKW-1803",
+      "title": "光绪刻本徽州水利考补编 线装善本",
+      "zone": "皖南清末",
+      "code": "GAZ-HZ-1898",
+      "tags": [
+        "光绪刻本徽州水利考补编",
+        "徽州",
+        "水利",
+        "线装"
+      ],
+      "base_metric": 8.5,
+      "base_score": 0.87,
+      "exposure_pos": 3,
+      "is_new": false,
+      "subscribers": [
+        "reader-cheng"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "BKW-1804",
+      "title": "民国重修松江府续志影印本 脱酸修复禁借册",
+      "zone": "江南民国",
+      "code": "GAZ-SJ-HOLD",
+      "tags": [
+        "民国重修松江府续志影印本",
+        "松江",
+        "修复"
+      ],
+      "base_metric": 7.5,
+      "base_score": 0.96,
+      "exposure_pos": 1,
+      "is_new": false,
+      "subscribers": [
+        "reader-wu"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "BKW-1805",
+      "title": "乾隆嘉兴府志残卷 校勘手抄本",
+      "zone": "浙北清中",
+      "code": "GAZ-JX-1760",
+      "tags": [
+        "嘉兴",
+        "校勘",
+        "特藏",
+        "水利"
+      ],
+      "base_metric": 8.0,
+      "base_score": 0.83,
+      "exposure_pos": 4,
+      "is_new": false,
+      "subscribers": [
+        "reader-qian"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "BKW-1804",
+      "reason": "CONSERVATION_DEACID_HOLD",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "BKW-1801",
+      "value": 8.9,
+      "unit": "grade",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T04:00:00Z",
+      "ingested_at": "2026-12-01T04:04:00Z"
+    },
+    {
+      "item_id": "BKW-1802",
+      "value": 92.0,
+      "unit": "pct",
+      "schema_ver": "v1",
+      "sampled_at": "2026-12-01T05:00:00Z",
+      "ingested_at": "2026-12-01T05:02:00Z"
+    },
+    {
+      "item_id": "BKW-1801",
+      "value": 3.0,
+      "unit": "grade",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T20:00:00Z",
+      "ingested_at": "2026-12-02T20:03:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "民国松江府志 水利",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": "江南民国"
+    },
+    "dirty": {
+      "text": "民国松江府志́ 舆图",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "当代太空探索画册英文版",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}

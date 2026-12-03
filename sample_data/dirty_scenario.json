@@ -1,0 +1,77 @@
+{
+  "service": "bookwatch",
+  "dirty_batch_id": "bkw-dirty-batch-01",
+  "valid_batch_id": "bkw-valid-batch-01",
+  "normal_query": {
+    "text": "民国松江府志 水利",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": "江南民国"
+  },
+  "dirty_query": {
+    "text": "民国松江府志́ 舆图",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "zero_query": {
+    "text": "当代太空探索画册英文版",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "stage_valid_rows": [
+    {
+      "item_id": "BKW-1806",
+      "title": "民国重修松江府续志影印本 补遗勘误附册",
+      "zone": "江南民国",
+      "code": "GAZ-SJ-ERR",
+      "tags": [
+        "民国重修松江府续志影印本",
+        "松江",
+        "勘误",
+        "水利"
+      ],
+      "base_metric": 9.0,
+      "base_score": 0.91,
+      "exposure_pos": 2,
+      "is_new": true,
+      "subscribers": [
+        "reader-wu",
+        "reader-lin"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "stage_rows": [
+    {
+      "item_id": "BKW-1806",
+      "title": "民国重修松江府续志影印本 补遗勘误附册",
+      "zone": "江南民国",
+      "code": "GAZ-SJ-ERR",
+      "tags": [
+        "民国重修松江府续志影印本",
+        "松江",
+        "勘误",
+        "水利"
+      ],
+      "base_metric": 9.0,
+      "base_score": 0.91,
+      "exposure_pos": 2,
+      "is_new": true,
+      "subscribers": [
+        "reader-wu",
+        "reader-lin"
+      ],
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "",
+      "title": "缺索书号脏编目",
+      "zone": "江南民国",
+      "code": "",
+      "tags": [],
+      "base_metric": -1.0,
+      "base_score": 0.2
+    }
+  ]
+}

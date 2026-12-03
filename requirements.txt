@@ -1,0 +1,2 @@
+# 绝版地方志到库反向订阅匹配仅依赖 Python 3.11 标准库（sqlite3 / http.server / dataclasses / argparse / unittest）
+# 无需通过 pip 或 uv 安装任何第三方软件包

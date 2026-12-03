@@ -1,0 +1,23 @@
+services:
+  bookwatch-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${BOOKWATCH_PORT:-18257}:18257"
+    environment:
+      BOOKWATCH_DB_PATH: /app/data/bookwatch_ledger.sqlite3
+      BOOKWATCH_PORT: "18257"
+      PYTHONPATH: /app/src
+    volumes:
+      - bookwatch_data:/app/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:18257/healthz', timeout=2); assert r.status == 200"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+    restart: unless-stopped
+
+volumes:
+  bookwatch_data:
