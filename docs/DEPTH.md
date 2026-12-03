@@ -32,3 +32,7 @@
 | TRAP-50 | 监测实验分组流量配比偏斜（SRM）及异常失败率，超阈值立即触发护栏告警与熔断 | `src/bookwatch/circulation_stats/condition_feed.py` | `tests/test_circulation_stats.py::TestGazetteerVolTelemetry::test_srm_guardrail_breach_detection` |
 | TRAP-53 | 上游词典、目录、禁售或遥测任一变更均推进对应世代位并向回执与审计模块实时传播 | `src/bookwatch/notify_receipt/service.py` | `tests/test_notify_receipt.py::TestGazetteerVolAudit::test_edition_vector_propagation` |
 | TRAP-54 | 脏查询、空白字符或过期凭据进入请求链时优雅退化并返回清晰可观测状态，不崩溃 | `src/bookwatch/request_parser/service.py` | `tests/test_request_parser.py::TestGazetteerVolLexicon::test_dirty_query_graceful_degradation` |
+| TRAP-55 | 复检未到的卷册只能用编目品相临时占位，且必须排满实测卷册后才可补足剩余名额，不得挤掉已有实测 | `src/bookwatch/alert_prioritizer/notify_rank.py` | `tests/test_alert_prioritizer.py::TestGazetteerVolRanker::test_measured_signals_reserved_before_catalog_fallback` |
+| TRAP-56 | 采样或入账晚于查询时刻的复检读数不得参与当次排序；查询时刻已采样、事后补录的读数才可在复检中重放 | `src/bookwatch/circulation_stats/condition_feed.py` | `tests/test_circulation_stats.py::TestGazetteerVolTelemetry::test_recheck_admits_sampled_before_query_even_if_ingested_late` |
+| TRAP-57 | 禁借卷册不进入可借卷册的特征标准化口径，其品相变化不得影响可借卷册的排序分与顺位 | `src/bookwatch/circulation_stats/service.py` | `tests/test_alert_prioritizer.py::TestGazetteerVolRanker::test_blocked_volume_signal_change_keeps_visible_order` |
+| TRAP-58 | 回执复检以签发时查询参数与评估时刻重跑，仅当通知名单或顺位变化时才失效；仅品相分数漂移不失效 | `src/bookwatch/notify_receipt/service.py` | `tests/test_notify_receipt.py::TestGazetteerVolAudit::test_recheck_unchanged_receipt_stays_valid` |

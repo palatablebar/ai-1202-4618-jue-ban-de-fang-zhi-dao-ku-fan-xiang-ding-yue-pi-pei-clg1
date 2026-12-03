@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 import math
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from bookwatch.arrival_catalog.contracts import GazetteerVolCatalogItem
 from bookwatch.circulation_stats.contracts import (
@@ -65,11 +65,29 @@ def bkw_resolve_point_in_time_signals(
     book_arrivals: Sequence[GazetteerVolCatalogItem],
     bkw_readings: Sequence[GazetteerVolTelemetryPoint],
     bkw_at: str,
+    bkw_scope_ids: Optional[Sequence[str]] = None,
+    bkw_recheck: bool = False,
 ) -> Dict[str, GazetteerVolResolvedSignal]:
+    # 只有本次排序实际参与的可借卷册才进入特征包：禁借卷册不得通过标准化均值/方差
+    # 间接影响可借卷册的排序分与顺位。
+    bkw_scope: Optional[set] = set(bkw_scope_ids) if bkw_scope_ids is not None else None
+    bkw_scope_items = [
+        it for it in sorted(book_arrivals, key=lambda x: x.vol_id)
+        if bkw_scope is None or it.vol_id in bkw_scope
+    ]
     bkw_latest: Dict[str, GazetteerVolTelemetryPoint] = {}
     bkw_late = set()
     for bkw_obs in bkw_readings:
-        if bkw_obs.bkw_sampled_at <= bkw_at and bkw_obs.bkw_arrived_at <= bkw_at:
+        if bkw_scope is not None and bkw_obs.vol_id not in bkw_scope:
+            continue
+        # 当次在线查询要求采样与入账都不晚于查询时刻，避免未来读数泄漏。
+        # 复检旧回执则按「查询时刻已采样」为准，允许事后补录的读数参与重放。
+        bkw_admissible = (
+            bkw_obs.bkw_sampled_at <= bkw_at
+            if bkw_recheck
+            else (bkw_obs.bkw_sampled_at <= bkw_at and bkw_obs.bkw_arrived_at <= bkw_at)
+        )
+        if bkw_admissible:
             bkw_prev = bkw_latest.get(bkw_obs.vol_id)
             if bkw_prev is None or (bkw_obs.bkw_sampled_at, bkw_obs.bkw_arrived_at) >= (bkw_prev.bkw_sampled_at, bkw_prev.bkw_arrived_at):
                 bkw_latest[bkw_obs.vol_id] = bkw_obs
@@ -78,7 +96,7 @@ def bkw_resolve_point_in_time_signals(
 
     bkw_nums: Dict[str, float] = {}
     bkw_st: Dict[str, Tuple[str, str, str, float]] = {}
-    for book_arrival in sorted(book_arrivals, key=lambda x: x.vol_id):
+    for book_arrival in bkw_scope_items:
         bkw_obs = bkw_latest.get(book_arrival.vol_id)
         if bkw_obs is not None:
             try:

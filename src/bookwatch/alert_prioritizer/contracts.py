@@ -19,6 +19,8 @@ class GazetteerVolRankedEntry:
     bkw_qstart: int = -1
     bkw_qend: int = -1
     bkw_members: Tuple[str, ...] = field(default_factory=tuple)
+    bkw_provisional: bool = False
+    bkw_quota_state: str = "final"
 
     def serialize_bkw_entry(self) -> Dict[str, Any]:
         bkw_out: Dict[str, Any] = {
@@ -35,6 +37,9 @@ class GazetteerVolRankedEntry:
             },
             "decision_reason": self.bkw_dec_reason,
             "ood_rejected": self.bkw_ood,
+            "provisional": self.bkw_provisional,
+            "quota_state": self.bkw_quota_state,
+            "pending_recheck": self.bkw_provisional,
         }
         if self.bkw_exp_arm:
             bkw_out["assigned_arm"] = self.bkw_exp_arm
@@ -60,6 +65,7 @@ class GazetteerVolRankingPlan:
     bkw_answer: str = ""
 
     def serialize_bkw_plan(self) -> Dict[str, Any]:
+        bkw_prov = sum(1 for e in self.bkw_entries if e.bkw_provisional)
         return {
             "outcome_code": self.bkw_outcome_code,
             "matched_alerts": [e.serialize_bkw_entry() for e in self.bkw_entries],
@@ -68,4 +74,5 @@ class GazetteerVolRankingPlan:
             "breaker_tripped": self.bkw_tripped,
             "breaker_reason": self.bkw_trip_msg,
             "grounded_answer": self.bkw_answer,
+            "provisional_count": bkw_prov,
         }

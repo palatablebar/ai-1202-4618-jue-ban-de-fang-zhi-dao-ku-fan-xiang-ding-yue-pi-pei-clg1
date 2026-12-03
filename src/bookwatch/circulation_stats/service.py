@@ -1,5 +1,5 @@
 import sqlite3
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from bookwatch.arrival_catalog.contracts import GazetteerVolCatalogItem
 from bookwatch.circulation_stats.contracts import GazetteerVolSignalBundle, GazetteerVolTelemetryPoint
@@ -85,9 +85,21 @@ class GazetteerVolTelemetryService:
             "telemetry_generation": self.current_bkw_tel_gen(),
         }
 
-    def resolve_bkw_bundle(self, book_arrivals: Sequence[GazetteerVolCatalogItem], bkw_at: str) -> GazetteerVolSignalBundle:
+    def resolve_bkw_bundle(
+        self,
+        book_arrivals: Sequence[GazetteerVolCatalogItem],
+        bkw_at: str,
+        bkw_scope_ids: Optional[Sequence[str]] = None,
+        bkw_recheck: bool = False,
+    ) -> GazetteerVolSignalBundle:
         bkw_readings = self.list_bkw_points()
-        bkw_res = bkw_resolve_point_in_time_signals(book_arrivals, bkw_readings, bkw_at)
+        bkw_res = bkw_resolve_point_in_time_signals(
+            book_arrivals,
+            bkw_readings,
+            bkw_at,
+            bkw_scope_ids=bkw_scope_ids,
+            bkw_recheck=bkw_recheck,
+        )
         bkw_grd = bkw_compute_srm_guardrail(bkw_readings, bkw_at)
         return GazetteerVolSignalBundle(
             bkw_tel_gen=self.current_bkw_tel_gen(),

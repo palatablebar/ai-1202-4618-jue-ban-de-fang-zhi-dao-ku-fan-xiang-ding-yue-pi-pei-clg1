@@ -105,7 +105,11 @@ def _build_bkw_schema_statements() -> Tuple[str, ...]:
             bkw_editions_json TEXT NOT NULL,
             bkw_edition_digest TEXT NOT NULL,
             bkw_result_ids_json TEXT NOT NULL,
-            bkw_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            bkw_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            bkw_result_digest TEXT NOT NULL DEFAULT '',
+            bkw_query_at TEXT NOT NULL DEFAULT '',
+            bkw_query_params_json TEXT NOT NULL DEFAULT '{}',
+            bkw_result_alerts_json TEXT NOT NULL DEFAULT '[]'
         )
         """,
         """
@@ -145,11 +149,28 @@ class ArchiveWatchLedger:
         with self._bkw_conn:
             for ddl_sql in _build_bkw_schema_statements():
                 self._bkw_conn.execute(ddl_sql)
+            self._ensure_bkw_receipt_columns()
             for slot_name in BKW_EDITION_SLOTS:
                 self._bkw_conn.execute(
                     "INSERT OR IGNORE INTO bkw_edition_ledger (bkw_domain_slot, bkw_generation, bkw_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _ensure_bkw_receipt_columns(self) -> None:
+        """旧库升级：为已存在的回执台账补齐结果快照相关列，保证可原地复检。"""
+        bkw_existing = {
+            str(row[1])
+            for row in self._bkw_conn.execute("PRAGMA table_info(bkw_issued_receipts)").fetchall()
+        }
+        bkw_wanted = {
+            "bkw_result_digest": "TEXT NOT NULL DEFAULT ''",
+            "bkw_query_at": "TEXT NOT NULL DEFAULT ''",
+            "bkw_query_params_json": "TEXT NOT NULL DEFAULT '{}'",
+            "bkw_result_alerts_json": "TEXT NOT NULL DEFAULT '[]'",
+        }
+        for bkw_col, bkw_ddl in bkw_wanted.items():
+            if bkw_col not in bkw_existing:
+                self._bkw_conn.execute(f"ALTER TABLE bkw_issued_receipts ADD COLUMN {bkw_col} {bkw_ddl}")
 
     def fetch_bkw_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""

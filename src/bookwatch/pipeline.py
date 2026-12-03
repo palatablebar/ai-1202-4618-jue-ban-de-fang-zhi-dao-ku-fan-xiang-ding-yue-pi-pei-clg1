@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from bookwatch.db_store import ArchiveWatchLedger
+from bookwatch.query_runner import run_bkw_query_plan
 from bookwatch.request_parser.service import GazetteerVolLexiconService
 from bookwatch.arrival_catalog.service import GazetteerVolCatalogConflictError, GazetteerVolCatalogService
 from bookwatch.copyright_gate.service import GazetteerVolRestrictionService
@@ -61,34 +62,23 @@ class ArrivalMatchPipeline:
     ) -> Dict[str, Any]:
         """执行从词典解析、禁售过滤、双路召回、双时点遥测到重排与回执签发的完整链路。"""
         with self.bkw_lock:
-            parsed = self.bkw_lexicon.parse_bkw_request(
+            fresh = run_bkw_query_plan(
+                self.bkw_store.connection,
                 query_text,
                 at,
-                history,
-            )
-            items = self.bkw_catalog.list_bkw_items()
-            cat_gen = self.bkw_catalog.current_bkw_cat_gen()
-            visibility = self.bkw_restriction.evaluate_bkw_items(
-                items,
-                at,
-                user_id,
-            )
-            recall_res = self.bkw_recall.retrieve_bkw_candidates(
-                parsed,
-                items,
-                visibility,
                 zone,
-            )
-            bundle = self.bkw_telemetry.resolve_bkw_bundle(items, at)
-            plan = self.bkw_ranker.rank_bkw_candidates(
-                recall_res,
-                items,
-                bundle,
                 limit,
+                user_id,
                 subject_id,
                 layer,
-                at,
+                history,
             )
+            parsed = fresh.bkw_parsed
+            cat_gen = fresh.bkw_cat_gen
+            visibility = fresh.bkw_visibility
+            recall_res = fresh.bkw_recall
+            bundle = fresh.bkw_bundle
+            plan = fresh.bkw_plan
             slip = self.bkw_audit.issue_bkw_receipt(
                 parsed,
                 visibility,
@@ -97,6 +87,14 @@ class ArrivalMatchPipeline:
                 bundle.bkw_tel_gen,
                 at,
                 export_receipt_path,
+                bkw_query_params={
+                    "zone": zone,
+                    "limit": int(limit),
+                    "user_id": user_id or "",
+                    "subject_id": subject_id,
+                    "layer": layer,
+                    "history": list(history or ()),
+                },
             )
             plan_data = plan.serialize_bkw_plan()
             return {
@@ -109,6 +107,7 @@ class ArrivalMatchPipeline:
                 "breaker_tripped": plan_data["breaker_tripped"],
                 "breaker_reason": plan_data["breaker_reason"],
                 "grounded_answer": plan_data["grounded_answer"],
+                "provisional_count": plan_data.get("provisional_count", 0),
                 "query_analysis": parsed.serialize_bkw_query(),
                 "visibility": visibility.serialize_bkw_visibility(),
                 "recall": recall_res.serialize_bkw_recall(),

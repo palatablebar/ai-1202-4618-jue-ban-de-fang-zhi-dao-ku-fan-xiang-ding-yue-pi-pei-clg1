@@ -100,6 +100,34 @@ class TestGazetteerVolTelemetry(unittest.TestCase):
                 "2026-12-02T10:00:00Z",
             )
 
+    def test_restricted_volume_scoped_out_of_feature_bundle(self) -> None:
+        """禁借卷册不进入本次排序的特征包，杜绝标准化口径的间接污染。"""
+        items = self.cat.list_bkw_items()
+        visible = ["BKW-1801", "BKW-1802", "BKW-1803", "BKW-1805"]
+        bundle = self.svc.resolve_bkw_bundle(items, "2026-12-02T10:00:00Z", bkw_scope_ids=visible)
+        self.assertNotIn("BKW-1804", bundle.bkw_signals)
+        self.assertEqual(set(bundle.bkw_signals), set(visible))
+
+    def test_recheck_admits_sampled_before_query_even_if_ingested_late(self) -> None:
+        """复检旧回执：查询时刻已采样、事后补录入账的读数应参与重放。"""
+        self.svc.ingest_bkw_point(
+            {
+                "item_id": "BKW-1803",
+                "value": 9.6,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T09:00:00Z",
+                "ingested_at": "2026-12-02T11:00:00Z",
+            },
+            "2026-12-02T11:00:00Z",
+        )
+        items = self.cat.list_bkw_items()
+        live = self.svc.resolve_bkw_bundle(items, "2026-12-02T10:00:00Z")
+        replay = self.svc.resolve_bkw_bundle(items, "2026-12-02T10:00:00Z", bkw_recheck=True)
+        self.assertNotEqual(live.bkw_signals["BKW-1803"].bkw_src_kind, "telemetry_live")
+        self.assertEqual(replay.bkw_signals["BKW-1803"].bkw_src_kind, "telemetry_live")
+        self.assertAlmostEqual(replay.bkw_signals["BKW-1803"].bkw_canon_val, 9.6, places=5)
+
 
 if __name__ == "__main__":
     unittest.main()

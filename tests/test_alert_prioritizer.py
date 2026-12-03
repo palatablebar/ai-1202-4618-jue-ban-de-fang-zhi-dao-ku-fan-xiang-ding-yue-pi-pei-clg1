@@ -33,12 +33,12 @@ class TestGazetteerVolRanker(unittest.TestCase):
         self.store.close()
         self._tmp.cleanup()
 
-    def _run_rank(self, limit: int = 5):
+    def _run_rank(self, limit: int = 5, zone: str = "江南民国"):
         items = self.cat.list_bkw_items()
         parsed = self.lex.parse_bkw_request("民国松江府志 水利", "2026-12-02T10:00:00Z")
         vis = self.rest.evaluate_bkw_items(items, "2026-12-02T10:00:00Z", None)
-        rec = self.recall.retrieve_bkw_candidates(parsed, items, vis, "江南民国")
-        bundle = self.tel.resolve_bkw_bundle(items, "2026-12-02T10:00:00Z")
+        rec = self.recall.retrieve_bkw_candidates(parsed, items, vis, zone)
+        bundle = self.tel.resolve_bkw_bundle(items, "2026-12-02T10:00:00Z", bkw_scope_ids=vis.bkw_visible_ids)
         return self.svc.rank_bkw_candidates(rec, items, bundle, limit, "subj-01", "layer_primary", "2026-12-02T10:00:00Z")
 
     def test_quota_and_diversity_allocation(self) -> None:
@@ -84,6 +84,47 @@ class TestGazetteerVolRanker(unittest.TestCase):
         plan = self._run_rank(limit=2)
         self.assertLessEqual(len(plan.bkw_entries), 2)
         self.assertTrue(all(0.0 <= e.bkw_prob <= 1.0 for e in plan.bkw_entries))
+
+    def test_measured_signals_reserved_before_catalog_fallback(self) -> None:
+        """复检未到时，编目兜底只能填剩余名额，绝不可挤掉已有实测的卷册。"""
+        plan = self._run_rank(limit=2)
+        self.assertEqual(len(plan.bkw_entries), 2)
+        for e in plan.bkw_entries:
+            self.assertFalse(e.bkw_provisional)
+            self.assertEqual(e.bkw_sig_src, "telemetry_live")
+            self.assertEqual(e.bkw_quota_state, "final")
+
+    def test_provisional_entries_fill_remaining_quota(self) -> None:
+        plan = self._run_rank(limit=5, zone="")
+        self.assertGreaterEqual(len(plan.bkw_entries), 3)
+        prov = [e for e in plan.bkw_entries if e.bkw_provisional]
+        self.assertGreaterEqual(len(prov), 1)
+        # 临时占位永远排在全部实测卷册之后。
+        first_prov = next(i for i, e in enumerate(plan.bkw_entries) if e.bkw_provisional)
+        for e in plan.bkw_entries[first_prov:]:
+            self.assertTrue(e.bkw_provisional)
+        data = plan.serialize_bkw_plan()
+        self.assertEqual(data["provisional_count"], len(prov))
+        self.assertTrue(all(a["pending_recheck"] == a["provisional"] for a in data["matched_alerts"]))
+
+    def test_blocked_volume_signal_change_keeps_visible_order(self) -> None:
+        """禁借卷册的品相变化不得影响可借卷册的排序分、概率与顺位。"""
+        before = self._run_rank(limit=5)
+        self.tel.ingest_bkw_point(
+            {
+                "vol_id": "BKW-1804",
+                "value": 9.9,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T09:40:00Z",
+                "ingested_at": "2026-12-02T09:45:00Z",
+            },
+            "2026-12-02T10:30:00Z",
+        )
+        after = self._run_rank(limit=5)
+        before_sig = [(e.vol_id, round(e.bkw_score, 6), round(e.bkw_prob, 6)) for e in before.bkw_entries]
+        after_sig = [(e.vol_id, round(e.bkw_score, 6), round(e.bkw_prob, 6)) for e in after.bkw_entries]
+        self.assertEqual(before_sig, after_sig)
 
 
 if __name__ == "__main__":

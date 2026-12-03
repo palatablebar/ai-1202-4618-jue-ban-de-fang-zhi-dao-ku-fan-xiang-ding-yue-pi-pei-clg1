@@ -116,6 +116,135 @@ class TestGazetteerVolAudit(unittest.TestCase):
         self.assertEqual(s1.bkw_edition_digest, s2.bkw_edition_digest)
         self.assertEqual(s1.bkw_receipt_id, s2.bkw_receipt_id)
 
+    def _issue_via_pipeline(self, pipe, query="民国松江府志 水利", limit=5, zone="江南民国"):
+        out = pipe.execute_bkw_query(query, "2026-12-02T10:00:00Z", zone, limit)
+        return out["receipt"]["receipt_id"], out
+
+    def test_recheck_unchanged_receipt_stays_valid(self) -> None:
+        """复检旧回执：查询时采集当刻未入账的补录数据，不改名单则回执仍有效。"""
+        from bookwatch.pipeline import ArrivalMatchPipeline
+
+        pipe = ArrivalMatchPipeline(self.store)
+        rid, out = self._issue_via_pipeline(pipe)
+        pipe.ingest_bkw_telemetry(
+            {
+                "vol_id": "BKW-1803",
+                "value": 9.6,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T09:00:00Z",
+                "ingested_at": "2026-12-02T11:00:00Z",
+            },
+            "2026-12-02T11:00:00Z",
+        )
+        chk = pipe.verify_bkw_receipt(rid)
+        self.assertTrue(chk["valid"], chk)
+        self.assertEqual(chk["reason_code"], "BKW_RECEIPT_VALID")
+
+    def test_recheck_ignores_sample_after_query_time(self) -> None:
+        """采样晚于查询时刻的补录复检不得参与当次排序，回执保持有效。"""
+        from bookwatch.pipeline import ArrivalMatchPipeline
+
+        pipe = ArrivalMatchPipeline(self.store)
+        rid, _ = self._issue_via_pipeline(pipe)
+        pipe.ingest_bkw_telemetry(
+            {
+                "vol_id": "BKW-1803",
+                "value": 9.9,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T12:00:00Z",
+                "ingested_at": "2026-12-02T12:01:00Z",
+            },
+            "2026-12-02T12:01:00Z",
+        )
+        chk = pipe.verify_bkw_receipt(rid)
+        self.assertTrue(chk["valid"], chk)
+
+
+    def test_recheck_invalidates_when_backfilled_reading_reorders(self) -> None:
+        """查询时刻已采样、事后入账的实测补录使顺位改变时，旧回执失效。"""
+        from bookwatch.pipeline import ArrivalMatchPipeline
+
+        pipe = ArrivalMatchPipeline(self.store)
+        rid, out = self._issue_via_pipeline(pipe, zone="")
+        self.assertTrue(any(a["provisional"] for a in out["matched_alerts"]))
+        pipe.ingest_bkw_telemetry(
+            {
+                "vol_id": "BKW-1803",
+                "value": 9.8,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T09:00:00Z",
+                "ingested_at": "2026-12-02T11:00:00Z",
+            },
+            "2026-12-02T11:00:00Z",
+        )
+        chk = pipe.verify_bkw_receipt(rid)
+        self.assertFalse(chk["valid"], chk)
+        self.assertEqual(chk["reason_code"], "BKW_STALE_RESULT_ORDER")
+
+
+    def test_recheck_ignores_backfill_of_restricted_volume(self) -> None:
+        """禁借卷册的补录复检不得改变可借名单，旧回执保持有效。"""
+        from bookwatch.pipeline import ArrivalMatchPipeline
+
+        pipe = ArrivalMatchPipeline(self.store)
+        rid, _ = self._issue_via_pipeline(pipe)
+        pipe.ingest_bkw_telemetry(
+            {
+                "vol_id": "BKW-1804",
+                "value": 9.9,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T09:00:00Z",
+                "ingested_at": "2026-12-02T11:00:00Z",
+            },
+            "2026-12-02T11:00:00Z",
+        )
+        chk = pipe.verify_bkw_receipt(rid)
+        self.assertTrue(chk["valid"], chk)
+
+    def test_recheck_invalidates_when_order_changes(self) -> None:
+        """新到实测卷册进入名单并使顺位改变时，旧回执失效。"""
+        from bookwatch.pipeline import ArrivalMatchPipeline
+
+        pipe = ArrivalMatchPipeline(self.store)
+        rid, _ = self._issue_via_pipeline(pipe)
+        rows = [
+            {
+                "item_id": "BKW-1999",
+                "title": "民国重修松江府续志影印本 新到实测卷",
+                "zone": "江南民国",
+                "code": "GAZ-SJ-NEW",
+                "tags": ["民国重修松江府续志影印本", "松江", "水利"],
+                "base_metric": 9.3,
+                "base_score": 0.99,
+                "exposure_pos": 1,
+                "is_new": True,
+                "subscribers": ["reader-wu"],
+                "window_start": "2026-01-01T00:00:00Z",
+                "window_end": "2027-06-01T00:00:00Z",
+            }
+        ]
+        pipe.stage_bkw_catalog_batch("nb-1", rows, "2026-12-02T10:00:00Z")
+        pipe.publish_bkw_catalog_batch("nb-1", 1, "2026-12-02T10:05:00Z")
+        pipe.ingest_bkw_telemetry(
+            {
+                "vol_id": "BKW-1999",
+                "value": 9.3,
+                "unit": "grade",
+                "schema_ver": "v2",
+                "sampled_at": "2026-12-02T09:55:00Z",
+                "ingested_at": "2026-12-02T09:58:00Z",
+            },
+            "2026-12-02T10:06:00Z",
+        )
+        chk = pipe.verify_bkw_receipt(rid)
+        self.assertFalse(chk["valid"], chk)
+        self.assertTrue(chk["order_changed"])
+        self.assertEqual(chk["reason_code"], "BKW_STALE_RESULT_ORDER")
+
 
 if __name__ == "__main__":
     unittest.main()
